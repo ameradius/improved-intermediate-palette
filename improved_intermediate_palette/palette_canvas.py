@@ -2,9 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Based on an original concept by Tayete's Intermediate Palette.
 
-from PyQt5.QtWidgets import QWidget, QSizePolicy, QMenu, QAction, QColorDialog
-from PyQt5.QtCore import Qt, QRect, QPoint, QTimer, QSize, pyqtSignal
-from PyQt5.QtGui import QColor, QPainter, QBrush, QPen, QPolygon, QPalette
+try:
+    from PyQt6.QtWidgets import QWidget, QSizePolicy, QMenu, QColorDialog
+    from PyQt6.QtCore import Qt, QRect, QPoint, QTimer, QSize, pyqtSignal
+    from PyQt6.QtGui import (
+        QColor, QPainter, QBrush, QPen, QPolygon, QPalette, QAction
+    )
+except ImportError:
+    from PyQt5.QtWidgets import QWidget, QSizePolicy, QMenu, QAction, QColorDialog
+    from PyQt5.QtCore import Qt, QRect, QPoint, QTimer, QSize, pyqtSignal
+    from PyQt5.QtGui import QColor, QPainter, QBrush, QPen, QPolygon, QPalette
 
 from .color_math import (
     mk_color, contrast_color, hover_color_for, is_orange_tint,
@@ -18,15 +25,22 @@ PADDING_PX = 1
 STEP_INCREMENT = 1
 
 
+def _event_pos(event):
+    """Local position of a mouse event as a QPoint (Qt5 + Qt6)."""
+    if hasattr(event, "position"):
+        return event.position().toPoint()
+    return event.pos()
+
+
 class PaletteCanvas(QWidget):
     colorPicked = pyqtSignal(object)
     anchorsChanged = pyqtSignal()
 
     def __init__(self, rows=12, cols=12, parent=None):
         super().__init__(parent)
-        self.setAttribute(Qt.WA_OpaquePaintEvent, True)
-        self.setFocusPolicy(Qt.NoFocus)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMinimumSize(40, 40)
         self._rows = rows
         self._cols = cols
@@ -230,7 +244,7 @@ class PaletteCanvas(QWidget):
     def paintEvent(self, event):
         self._recalc_cell_size()
         p = QPainter(self)
-        bg_color = self.palette().color(QPalette.Window)
+        bg_color = self.palette().color(QPalette.ColorRole.Window)
         p.fillRect(self.rect(), bg_color)
 
         tri_size = max(3, min(self._cell_px - 1, int(round(self._cell_px * 0.35))))
@@ -280,7 +294,7 @@ class PaletteCanvas(QWidget):
         p.end()
 
     def _draw_hover_highlight(self, p, rect, col):
-        p.setBrush(Qt.NoBrush)
+        p.setBrush(Qt.BrushStyle.NoBrush)
         h_col = hover_color_for(col)
         p.setPen(QPen(h_col, 1))
         p.drawRect(rect.adjusted(0, 0, -1, -1))
@@ -288,7 +302,7 @@ class PaletteCanvas(QWidget):
             p.drawRect(rect.adjusted(1, 1, -2, -2))
 
     def _draw_picked_highlight(self, p, rect, col, is_hovered=False):
-        p.setBrush(Qt.NoBrush)
+        p.setBrush(Qt.BrushStyle.NoBrush)
         picked_accent = mk_color(255, 170, 0)
         if is_orange_tint(col):
             picked_accent = contrast_color(col)
@@ -313,20 +327,24 @@ class PaletteCanvas(QWidget):
     # Mouse events & tablet shortcuts
 
     def mousePressEvent(self, event):
-        x, y = event.pos().x(), event.pos().y()
-        hit = self._cell_at(x, y)
+        pos = _event_pos(event)
+        hit = self._cell_at(pos.x(), pos.y())
         if hit is None:
             event.ignore()
             return
         event.accept()
         r, c = hit
 
-        if event.button() == Qt.LeftButton and (event.modifiers() & Qt.ControlModifier):
+        left = Qt.MouseButton.LeftButton
+        right = Qt.MouseButton.RightButton
+        ctrl = Qt.KeyboardModifier.ControlModifier
+
+        if event.button() == left and (event.modifiers() & ctrl):
             self._ctrl_press_pos = (r, c)
             self._ctrl_timer.start()
             return
 
-        if event.button() == Qt.LeftButton:
+        if event.button() == left:
             if self._lclick_timer.isActive():
                 self._lclick_timer.stop()
                 self._lpending = None
@@ -335,7 +353,7 @@ class PaletteCanvas(QWidget):
                 self._lpending = (r, c)
                 self._lclick_timer.start()
 
-        elif event.button() == Qt.RightButton:
+        elif event.button() == right:
             self._lclick_timer.stop()
             self._lpending = None
             if self._rclick_timer.isActive():
@@ -347,7 +365,7 @@ class PaletteCanvas(QWidget):
                 self._rclick_timer.start()
 
     def mouseReleaseEvent(self, event):
-        if event.button() == Qt.LeftButton and self._ctrl_press_pos is not None:
+        if event.button() == Qt.MouseButton.LeftButton and self._ctrl_press_pos is not None:
             r, c = self._ctrl_press_pos
             self._ctrl_press_pos = None
             if self._ctrl_timer.isActive():
@@ -399,27 +417,28 @@ class PaletteCanvas(QWidget):
         menu = QMenu(self)
 
         a1 = QAction("Anchor from active color", menu)
-        a1.triggered.connect(lambda ch, rr=r, cc=c: self._do_set(rr, cc))
+        a1.triggered.connect(lambda ch=False, rr=r, cc=c: self._do_set(rr, cc))
         menu.addAction(a1)
 
         a2 = QAction("Anchor from color sampler", menu)
-        a2.triggered.connect(lambda ch, rr=r, cc=c: self._do_sample_anchor(rr, cc))
+        a2.triggered.connect(lambda ch=False, rr=r, cc=c: self._do_sample_anchor(rr, cc))
         menu.addAction(a2)
 
         if (r, c) in self._anchors:
             a3 = QAction("Remove anchor", menu)
-            a3.triggered.connect(lambda ch, rr=r, cc=c: self.remove_anchor(rr, cc))
+            a3.triggered.connect(lambda ch=False, rr=r, cc=c: self.remove_anchor(rr, cc))
             menu.addAction(a3)
 
         if cell_color is not None:
             a4 = QAction("Use as active color", menu)
-            a4.triggered.connect(lambda ch, rr=r, cc=c, col=cell_color: self._pick_cell(rr, cc, col))
+            a4.triggered.connect(lambda ch=False, rr=r, cc=c, col=cell_color: self._pick_cell(rr, cc, col))
             menu.addAction(a4)
 
-        menu.exec_(self.mapToGlobal(self._cell_rect(r, c).topLeft()))
+        menu.exec(self.mapToGlobal(self._cell_rect(r, c).topLeft()))
 
     def mouseMoveEvent(self, event):
-        x, y = event.pos().x(), event.pos().y()
+        pos = _event_pos(event)
+        x, y = pos.x(), pos.y()
         hit = self._cell_at(x, y)
 
         if self._ctrl_press_pos is not None and hit != self._ctrl_press_pos:

@@ -7,10 +7,15 @@ from .improved_intermediate_palette_docker import ImprovedIntermediatePaletteDoc
 
 DOCKER_ID = "improved_intermediate_palette_docker"
 
+try:
+    DOCK_RIGHT = DockWidgetFactoryBase.DockPosition.DockRight
+except AttributeError:
+    DOCK_RIGHT = DockWidgetFactoryBase.DockRight
+
 instance = Krita.instance()
 dock_widget_factory = DockWidgetFactory(
     DOCKER_ID,
-    DockWidgetFactoryBase.DockRight,
+    DOCK_RIGHT,
     ImprovedIntermediatePaletteDocker
 )
 instance.addDockWidgetFactory(dock_widget_factory)

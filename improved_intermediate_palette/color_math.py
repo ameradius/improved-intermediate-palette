@@ -3,7 +3,10 @@
 # Based on an original concept by Tayete's Intermediate Palette.
 
 import math
-from PyQt5.QtGui import QColor
+try:
+    from PyQt6.QtGui import QColor  # Krita 6
+except ImportError:
+    from PyQt5.QtGui import QColor  # Krita 5
 from krita import ManagedColor, Krita
 
 COLOR_MIXERS = [

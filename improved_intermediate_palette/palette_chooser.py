@@ -5,15 +5,25 @@
 import os
 import json
 
-from PyQt5.QtWidgets import (
-    QWidget, QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QScrollArea, QFrame, QFileDialog, QMessageBox
-)
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QImage, QPixmap, qRgb
+try:
+    from PyQt6.QtWidgets import (
+        QWidget, QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
+        QPushButton, QScrollArea, QFrame, QFileDialog, QMessageBox, QStyle
+    )
+    from PyQt6.QtCore import Qt, pyqtSignal
+    from PyQt6.QtGui import QImage, QPixmap, qRgb
+except ImportError:
+    from PyQt5.QtWidgets import (
+        QWidget, QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
+        QPushButton, QScrollArea, QFrame, QFileDialog, QMessageBox, QStyle
+    )
+    from PyQt5.QtCore import Qt, pyqtSignal
+    from PyQt5.QtGui import QImage, QPixmap, qRgb
 
 from .solvers import compute_palette_grid
 from .serialization import dict_to_anchors
+
+SP = QStyle.StandardPixmap
 
 
 def render_palette_thumbnail(data, size=48):
@@ -23,13 +33,17 @@ def render_palette_thumbnail(data, size=48):
     mixer = data.get("mixer", "Linear sRGB")
     colors = compute_palette_grid(rows, cols, anchors, solver, mixer)
 
-    img = QImage(cols, rows, QImage.Format_RGB32)
+    img = QImage(cols, rows, QImage.Format.Format_RGB32)
     for r in range(rows):
         for c in range(cols):
             col = colors[r][c]
             img.setPixel(c, r, qRgb(col.red(), col.green(), col.blue()))
 
-    scaled = img.scaled(size, size, Qt.IgnoreAspectRatio, Qt.FastTransformation)
+    scaled = img.scaled(
+        size, size,
+        Qt.AspectRatioMode.IgnoreAspectRatio,
+        Qt.TransformationMode.FastTransformation
+    )
     return QPixmap.fromImage(scaled)
 
 
@@ -43,8 +57,8 @@ class PaletteCardWidget(QFrame):
         self.file_path = file_path
         self.data = data
 
-        self.setFrameShape(QFrame.StyledPanel)
-        self.setCursor(Qt.PointingHandCursor)
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setStyleSheet("""
             PaletteCardWidget {
                 background-color: rgba(255, 255, 255, 0.03);
@@ -70,7 +84,7 @@ class PaletteCardWidget(QFrame):
             self.lbl_thumb.setPixmap(pixmap)
         except Exception:
             self.lbl_thumb.setText("Preview")
-        self.lbl_thumb.setAlignment(Qt.AlignCenter)
+        self.lbl_thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.lbl_thumb)
 
         # Name, solver/mixer, swatches of anchors
@@ -97,7 +111,7 @@ class PaletteCardWidget(QFrame):
         swatches_layout = QHBoxLayout()
         swatches_layout.setContentsMargins(0, 2, 0, 0)
         swatches_layout.setSpacing(3)
-        swatches_layout.setAlignment(Qt.AlignLeft)
+        swatches_layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
 
         anchors_dict = self.data.get("anchors", {})
         for key in list(anchors_dict.keys())[:14]:
@@ -119,11 +133,11 @@ class PaletteCardWidget(QFrame):
         self.btn_load = QPushButton("Load")
         self.btn_load.setFixedWidth(54)
         self.btn_load.setToolTip(f"Load '{self.name}' into the palette")
-        self.btn_load.clicked.connect(lambda: self.loadRequested.emit(self.data))
+        self.btn_load.clicked.connect(lambda checked=False: self.loadRequested.emit(self.data))
         layout.addWidget(self.btn_load)
 
     def mouseDoubleClickEvent(self, event):
-        if event.button() == Qt.LeftButton:
+        if event.button() == Qt.MouseButton.LeftButton:
             self.doubleClicked.emit(self.data)
             event.accept()
         else:
@@ -164,12 +178,12 @@ class PaletteChooserDialog(QDialog):
 
         btn_browse = QPushButton("Browse...")
         style = self.style()
-        btn_browse.setIcon(style.standardIcon(style.SP_DialogOpenButton))
+        btn_browse.setIcon(style.standardIcon(SP.SP_DialogOpenButton))
         btn_browse.clicked.connect(self._browse_directory)
         dir_layout.addWidget(btn_browse)
 
         btn_reload = QPushButton()
-        btn_reload.setIcon(style.standardIcon(getattr(style, "SP_BrowserReload", style.SP_DialogResetButton)))
+        btn_reload.setIcon(style.standardIcon(getattr(SP, "SP_BrowserReload", SP.SP_DialogResetButton)))
         btn_reload.setToolTip("Refresh folder contents")
         btn_reload.setFixedWidth(28)
         btn_reload.clicked.connect(self._refresh_palettes)
@@ -180,13 +194,13 @@ class PaletteChooserDialog(QDialog):
         # Scroll area
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.StyledPanel)
+        self.scroll.setFrameShape(QFrame.Shape.StyledPanel)
 
         self.container = QWidget()
         self.cards_layout = QVBoxLayout(self.container)
         self.cards_layout.setContentsMargins(6, 6, 6, 6)
         self.cards_layout.setSpacing(6)
-        self.cards_layout.setAlignment(Qt.AlignTop)
+        self.cards_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.scroll.setWidget(self.container)
 
         layout.addWidget(self.scroll, stretch=1)
@@ -246,7 +260,7 @@ class PaletteChooserDialog(QDialog):
         if not json_files:
             self.lbl_status.setText("No .json palette files found.")
             empty_lbl = QLabel("No .json palette files found.")
-            empty_lbl.setAlignment(Qt.AlignCenter)
+            empty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             empty_lbl.setStyleSheet("color: #777; padding: 20px;")
             self.cards_layout.addWidget(empty_lbl)
             return

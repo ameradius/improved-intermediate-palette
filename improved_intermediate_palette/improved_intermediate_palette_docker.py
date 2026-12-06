@@ -6,12 +6,22 @@ import os
 import json
 
 from krita import DockWidget, Krita
-from PyQt5.QtCore import Qt, QPoint
-from PyQt5.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QComboBox, QPushButton, QFrame, QFileDialog, QMessageBox,
-    QScrollArea, QSizePolicy, QColorDialog, QMenu, QAction
-)
+
+try:
+    from PyQt6.QtCore import Qt, QPoint
+    from PyQt6.QtGui import QAction
+    from PyQt6.QtWidgets import (
+        QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+        QComboBox, QPushButton, QFrame, QFileDialog, QMessageBox,
+        QScrollArea, QSizePolicy, QColorDialog, QMenu, QStyle
+    )
+except ImportError:
+    from PyQt5.QtCore import Qt, QPoint
+    from PyQt5.QtWidgets import (
+        QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+        QComboBox, QPushButton, QFrame, QFileDialog, QMessageBox,
+        QScrollArea, QSizePolicy, QColorDialog, QMenu, QAction, QStyle
+    )
 
 from .palette_canvas import PaletteCanvas
 from .palette_chooser import PaletteChooserDialog
@@ -34,6 +44,8 @@ GRID_SIZES = [
 
 MAX_HISTORY = 20
 SESSION_FILE = os.path.join(os.path.dirname(__file__), "session.json")
+
+SP = QStyle.StandardPixmap
 
 
 class HorizontalScrollArea(QScrollArea):
@@ -58,7 +70,7 @@ class AnchorRowWidget(QFrame):
 
         self.setMinimumWidth(0)
         self.setFixedHeight(22)
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setObjectName("anchorRow")
         self.setStyleSheet("#anchorRow { background-color: transparent; }")
 
@@ -174,8 +186,8 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         row1.addWidget(lbl_grid)
 
         self._combo = QComboBox()
-        self._combo.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
-        self._combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self._combo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self._combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         for label, _, _ in GRID_SIZES:
             self._combo.addItem(label)
         self._combo.setCurrentIndex(2) # 12x12
@@ -207,7 +219,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
 
         # Instruction button
         lbl_help = QLabel("?")
-        lbl_help.setAlignment(Qt.AlignCenter)
+        lbl_help.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl_help.setFixedSize(18, 18)
         lbl_help.setStyleSheet("""
             QLabel {
@@ -246,9 +258,9 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         row2.addWidget(lbl_solver)
 
         self._solver_combo = QComboBox()
-        self._solver_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self._solver_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self._solver_combo.setMinimumContentsLength(3)
-        self._solver_combo.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self._solver_combo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self._solver_combo.setMinimumWidth(0)
         for s_name in GRID_SOLVERS:
             self._solver_combo.addItem(s_name)
@@ -261,9 +273,9 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         row2.addWidget(lbl_mixer)
 
         self._mixer_combo = QComboBox()
-        self._mixer_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self._mixer_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self._mixer_combo.setMinimumContentsLength(3)
-        self._mixer_combo.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self._mixer_combo.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self._mixer_combo.setMinimumWidth(0)
         for m_name in COLOR_MIXERS:
             self._mixer_combo.addItem(m_name)
@@ -275,8 +287,8 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
 
         # Separator
         sep1 = QFrame()
-        sep1.setFrameShape(QFrame.HLine)
-        sep1.setFrameShadow(QFrame.Sunken)
+        sep1.setFrameShape(QFrame.Shape.HLine)
+        sep1.setFrameShadow(QFrame.Shadow.Sunken)
         layout.addWidget(sep1)
 
         # History row: [color swatches] [spacer] [clear history]
@@ -288,8 +300,8 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         self._hist_scroll.setFixedHeight(30)
         self._hist_scroll.setMinimumWidth(0)
         self._hist_scroll.setWidgetResizable(True)
-        self._hist_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        self._hist_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._hist_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._hist_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._hist_scroll.setStyleSheet("""
             QScrollArea { border: none; background: transparent; }
             QScrollBar:horizontal {
@@ -315,7 +327,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         self._hist_layout = QHBoxLayout(self._hist_container)
         self._hist_layout.setContentsMargins(0, 0, 0, 2)
         self._hist_layout.setSpacing(3)
-        self._hist_layout.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self._hist_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self._hist_scroll.setWidget(self._hist_container)
 
         hist_row.addWidget(self._hist_scroll, stretch=1)
@@ -323,7 +335,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
 
         self._btn_clear_hist = QPushButton()
         trash_icon = self.style().standardIcon(
-            getattr(self.style(), "SP_TrashIcon", self.style().SP_DialogDiscardButton)
+            getattr(SP, "SP_TrashIcon", SP.SP_DialogDiscardButton)
         )
         self._btn_clear_hist.setIcon(trash_icon)
         self._btn_clear_hist.setFixedSize(22, 22)
@@ -343,8 +355,8 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
 
         # Separator
         sep2 = QFrame()
-        sep2.setFrameShape(QFrame.HLine)
-        sep2.setFrameShadow(QFrame.Sunken)
+        sep2.setFrameShape(QFrame.Shape.HLine)
+        sep2.setFrameShadow(QFrame.Shadow.Sunken)
         layout.addWidget(sep2)
 
         # Anchors list: ["Anchors"] [collapse] [spacer] [reset]
@@ -368,7 +380,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
 
         self._btn_reset = QPushButton()
         reload_icon = self.style().standardIcon(
-            getattr(self.style(), "SP_BrowserReload", getattr(self.style(), "SP_DialogResetButton", self.style().SP_DialogDiscardButton))
+            getattr(SP, "SP_BrowserReload", getattr(SP, "SP_DialogResetButton", SP.SP_DialogDiscardButton))
         )
         self._btn_reset.setIcon(reload_icon)
         self._btn_reset.setFixedSize(22, 22)
@@ -382,16 +394,16 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         self._anchors_scroll.setFixedHeight(140)
         self._anchors_scroll.setMinimumWidth(0)
         self._anchors_scroll.setWidgetResizable(True)
-        self._anchors_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self._anchors_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        self._anchors_scroll.setFrameShape(QFrame.StyledPanel)
+        self._anchors_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._anchors_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._anchors_scroll.setFrameShape(QFrame.Shape.StyledPanel)
 
         self._anchors_container = QWidget()
         self._anchors_container.setMinimumWidth(0)
         self._anchors_layout = QVBoxLayout(self._anchors_container)
         self._anchors_layout.setContentsMargins(3, 3, 3, 3)
         self._anchors_layout.setSpacing(2)
-        self._anchors_layout.setAlignment(Qt.AlignTop)
+        self._anchors_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self._anchors_scroll.setWidget(self._anchors_container)
 
         layout.addWidget(self._anchors_scroll)
@@ -409,7 +421,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
                 ic = app.icon(name)
                 if ic and not ic.isNull():
                     return ic
-        return self.style().standardIcon(self.style().SP_FileDialogDetailedView)
+        return self.style().standardIcon(SP.SP_FileDialogDetailedView)
 
     def _get_menu_icon(self):
         app = Krita.instance() if Krita else None
@@ -418,7 +430,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
                 ic = app.icon(name)
                 if ic and not ic.isNull():
                     return ic
-        return self.style().standardIcon(self.style().SP_ToolBarHorizontalExtensionButton)
+        return self.style().standardIcon(SP.SP_ToolBarHorizontalExtensionButton)
 
     def _get_sampler_icon(self):
         app = Krita.instance() if Krita else None
@@ -427,7 +439,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
                 ic = app.icon(name)
                 if ic and not ic.isNull():
                     return ic
-        return self.style().standardIcon(self.style().SP_FileDialogContentsView)
+        return self.style().standardIcon(SP.SP_FileDialogContentsView)
 
     # Extra menu
 
@@ -441,21 +453,21 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         menu.addSeparator()
 
         a1 = QAction("Save grid as Krita palette (.kpl)...", menu)
-        a1.setIcon(self.style().standardIcon(self.style().SP_DialogSaveButton))
+        a1.setIcon(self.style().standardIcon(SP.SP_DialogSaveButton))
         a1.triggered.connect(self._save_kpl)
         menu.addAction(a1)
 
         a2 = QAction("Save anchor points to file (.json)...", menu)
-        a2.setIcon(self.style().standardIcon(self.style().SP_DriveFDIcon))
+        a2.setIcon(self.style().standardIcon(SP.SP_DriveFDIcon))
         a2.triggered.connect(self._save_anchors)
         menu.addAction(a2)
 
         a3 = QAction("Load anchor points from file (.json)...", menu)
-        a3.setIcon(self.style().standardIcon(self.style().SP_DialogOpenButton))
+        a3.setIcon(self.style().standardIcon(SP.SP_DialogOpenButton))
         a3.triggered.connect(self._load_anchors)
         menu.addAction(a3)
 
-        menu.exec_(btn.mapToGlobal(QPoint(0, btn.height())))
+        menu.exec(btn.mapToGlobal(QPoint(0, btn.height())))
 
     def _open_palette_chooser(self):
         default_dir = self._palettes_dir
@@ -470,7 +482,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
         dialog.paletteLoaded.connect(self._load_palette_dict)
         dialog.dirChanged.connect(self._on_palettes_dir_changed)
 
-        dialog.exec_()
+        dialog.exec()
 
         # Persistent directory location
         if dialog.current_dir and os.path.exists(dialog.current_dir):
@@ -528,7 +540,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
 
     def _update_collapse_ui(self, initial=False):
         self._anchors_scroll.setVisible(not self._anchors_collapsed)
-        arrow_type = self.style().SP_ArrowDown if self._anchors_collapsed else self.style().SP_ArrowUp
+        arrow_type = SP.SP_ArrowDown if self._anchors_collapsed else SP.SP_ArrowUp
         icon = self.style().standardIcon(arrow_type)
         self._btn_collapse.setIcon(icon)
         if icon.isNull():
@@ -586,7 +598,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
             btn.setFixedSize(18, 18)
             btn.setStyleSheet(f"background-color: rgb({r},{g},{b}); border: 1px solid #444; border-radius: 2px;")
             btn.setToolTip(f"rgb({r}, {g}, {b})")
-            btn.clicked.connect(lambda ch, c=col: self._on_history_clicked(c))
+            btn.clicked.connect(lambda ch=False, c=col: self._on_history_clicked(c))
             self._hist_layout.addWidget(btn)
 
     # Anchors list handlers
@@ -606,7 +618,7 @@ class ImprovedIntermediatePaletteDocker(DockWidget):
                 widget.deleteLater()
 
         sorted_anchors = sorted(self._canvas._anchors.items(), key=lambda item: (item[0][0], item[0][1]))
-        close_icon = self.style().standardIcon(self.style().SP_TitleBarCloseButton)
+        close_icon = self.style().standardIcon(SP.SP_TitleBarCloseButton)
         sampler_icon = self._get_sampler_icon()
 
         for (r, c), col in sorted_anchors:
